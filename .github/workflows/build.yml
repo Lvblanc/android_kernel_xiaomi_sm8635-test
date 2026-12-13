@@ -28,7 +28,8 @@ jobs:
           ksu: true
           ksu-url: https://github.com/KernelSU-Next/KernelSU-Next
           ksu-version: next
-          nomount: true
+          ksu-other: true
+          nomount: false
           ccache: true
           anykernel3: true
           anykernel3-url: https://github.com/Lvblanc/AnyKernel3-peridot
