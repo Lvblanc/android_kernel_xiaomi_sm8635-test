@@ -1,0 +1,86 @@
+name: Build Kernel Peridot
+
+on:
+  push:
+    branches: [ lineage-24.0 ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Kernel Source
+        uses: actions/checkout@v4
+
+      - name: Setup KernelSU-Next
+        run: |
+          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s next
+
+      - name: Build Kernel
+        id: kbuild
+        uses: dabao1955/kernel_build_action@main
+        with:
+          kernel-dir: .
+          arch: arm64
+          config: gki_defconfig vendor/pineapple_GKI.config vendor/peridot_GKI.config
+          image-name: Image
+          llvm: "1"
+          llvm-ias: "1"
+          anykernel3: true
+          anykernel3-url: https://github.com/Lvblanc/AnyKernel3-peridot
+          release: false
+
+      - name: Analyze Build Error with Gemini AI
+        if: failure() && steps.kbuild.outcome == 'failure'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - << 'PYEOF'
+          import os, json, urllib.request
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          run_id = os.environ["GITHUB_RUN_ID"]
+          gh_token = os.environ["GITHUB_TOKEN"]
+          gemini_key = os.environ["GEMINI_API_KEY"]
+
+          req_jobs = urllib.request.Request(
+              f"https://api.github.com/repos/{repo}/actions/runs/{run_id}/jobs",
+              headers={"Authorization": f"Bearer {gh_token}", "Accept": "application/vnd.github+json"}
+          )
+          with urllib.request.urlopen(req_jobs, timeout=30) as r:
+              job_id = json.loads(r.read().decode("utf-8"))["jobs"][0]["id"]
+
+          req_log = urllib.request.Request(
+              f"https://api.github.com/repos/{repo}/actions/jobs/{job_id}/logs",
+              headers={"Authorization": f"Bearer {gh_token}", "Accept": "application/vnd.github+json"}
+          )
+          with urllib.request.urlopen(req_log, timeout=30) as r:
+              tail_log = "\n".join(r.read().decode("utf-8", errors="ignore").splitlines()[-130:])
+
+          prompt = (
+              "Analisis log error build kernel Android SM8635 (peridot) berikut dalam Bahasa Indonesia "
+              "(sebutkan file penyebab, akar masalah, dan solusi konkret):\n\n"
+              f"```\n{tail_log}\n```"
+          )
+
+          req_gemini = urllib.request.Request(
+              f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}",
+              data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST"
+          )
+
+          try:
+              with urllib.request.urlopen(req_gemini, timeout=60) as resp:
+                  text = json.loads(resp.read().decode("utf-8"))["candidates"][0]["content"]["parts"][0]["text"]
+          except Exception as e:
+              text = f"Gagal memanggil Gemini API: {e}"
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as sf:
+            sf.write("## 🤖 Analisis Error Build Kernel (Gemini AI)\n\n" + text + "\n")
+          PYEOF
