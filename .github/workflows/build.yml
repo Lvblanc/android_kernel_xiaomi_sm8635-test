@@ -24,6 +24,7 @@ jobs:
           config: gki_defconfig vendor/pineapple_GKI.config vendor/peridot_GKI.config
           aosp-clang: false
           other-clang-url: https://github.com/ZyCromerZ/Clang/releases/download/20.0.0git-20250129-release/Clang-20.0.0git-20250129.tar.gz
+          aosp-gcc: true
           ksu: true
           ksu-url: https://github.com/KernelSU-Next/KernelSU-Next
           ksu-version: next
