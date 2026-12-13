@@ -22,9 +22,8 @@ jobs:
           depth: "1"
           arch: arm64
           config: gki_defconfig vendor/pineapple_GKI.config vendor/peridot_GKI.config
-          aosp-clang: true
-          aosp-clang-version: r522817
-          aosp-gcc: true
+          aosp-clang: false
+          other-clang-url: https://github.com/ZyCromerZ/Clang/releases/download/20.0.0git-20250129-release/Clang-20.0.0git-20250129.tar.gz
           ksu: true
           ksu-url: https://github.com/KernelSU-Next/KernelSU-Next
           ksu-version: next
@@ -38,41 +37,21 @@ jobs:
         if: failure() && steps.kbuild.outcome == 'failure'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 - << 'PYEOF'
-          import os, json, urllib.request, urllib.error
+          import os, glob, json, urllib.request
 
-          repo = os.environ["GITHUB_REPOSITORY"]
-          run_id = os.environ["GITHUB_RUN_ID"]
-          gh_token = os.environ["GITHUB_TOKEN"]
           gemini_key = os.environ["GEMINI_API_KEY"]
 
-          class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self, req, fp, code, msg, headers, newurl):
-                  return None
+          # Ambil file log runner lokal yang ditulis oleh GitHub Actions di /home/runner/work/_temp
+          log_files = sorted(glob.glob("/home/runner/work/_temp/*.log"), key=os.path.getmtime)
+          raw_log = ""
+          for lf in log_files[-2:]:
+              with open(lf, "r", encoding="utf-8", errors="ignore") as f:
+                  raw_log += f.read() + "\n"
 
-          req_jobs = urllib.request.Request(
-              f"https://api.github.com/repos/{repo}/actions/runs/{run_id}/jobs",
-              headers={"Authorization": f"Bearer {gh_token}", "Accept": "application/vnd.github+json"}
-          )
-          with urllib.request.urlopen(req_jobs, timeout=30) as r:
-              job_id = json.loads(r.read().decode("utf-8"))["jobs"][0]["id"]
-
-          opener = urllib.request.build_opener(NoRedirect)
-          req_log = urllib.request.Request(
-              f"https://api.github.com/repos/{repo}/actions/jobs/{job_id}/logs",
-              headers={"Authorization": f"Bearer {gh_token}", "Accept": "application/vnd.github+json"}
-          )
-          try:
-              with opener.open(req_log, timeout=30) as r:
-                  raw_log = r.read().decode("utf-8", errors="ignore")
-          except urllib.error.HTTPError as e:
-              if e.code in (301, 302, 307):
-                  with urllib.request.urlopen(e.headers["Location"], timeout=30) as r2:
-                      raw_log = r2.read().decode("utf-8", errors="ignore")
-              else:
-                  raise
+          if not raw_log.strip():
+              raw_log = "Log lokal kosong. Cek bagian Build Kernel pada tab Actions."
 
           tail_log = "\n".join(raw_log.splitlines()[-130:])
 
