@@ -13,23 +13,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Kernel Source
-        uses: actions/checkout@v4
-
-      - name: Setup KernelSU-Next
-        run: |
-          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s next
-
       - name: Build Kernel
         id: kbuild
         uses: dabao1955/kernel_build_action@main
         with:
-          kernel-dir: .
+          kernel-url: https://github.com/Lvblanc/android_kernel_xiaomi_sm8635-test
+          kernel-branch: lineage-24.0
+          depth: "1"
           arch: arm64
           config: gki_defconfig vendor/pineapple_GKI.config vendor/peridot_GKI.config
-          image-name: Image
-          llvm: "1"
-          llvm-ias: "1"
+          aosp-clang: true
+          aosp-clang-version: r522817
+          ksu: true
+          ksu-url: https://github.com/KernelSU-Next/KernelSU-Next
+          ksu-version: next
+          nomount: true
+          ccache: true
           anykernel3: true
           anykernel3-url: https://github.com/Lvblanc/AnyKernel3-peridot
           release: false
@@ -82,5 +81,5 @@ jobs:
               text = f"Gagal memanggil Gemini API: {e}"
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as sf:
-            sf.write("## 🤖 Analisis Error Build Kernel (Gemini AI)\n\n" + text + "\n")
+              sf.write("## 🤖 Analisis Error Build Kernel (Gemini AI)\n\n" + text + "\n")
           PYEOF
