@@ -27,7 +27,7 @@ jobs:
           aosp-gcc: true
           ksu: true
           ksu-url: https://github.com/KernelSU-Next/KernelSU-Next
-          ksu-version: next
+          ksu-version: main
           ksu-other: true
           nomount: false
           ccache: true
