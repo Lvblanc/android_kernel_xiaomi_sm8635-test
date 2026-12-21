@@ -8,6 +8,7 @@
 
 #include <linux/device.h>
 #include <linux/slab.h>
+#include <linux/string.h>
 #include <linux/sched/signal.h>
 #include <linux/capability.h>
 #include <linux/export.h>
@@ -558,6 +559,8 @@ static bool wakeup_source_not_registered(struct wakeup_source *ws)
  */
 static void wakeup_source_activate(struct wakeup_source *ws)
 {
+	if (ws->name && (!strcmp(ws->name, "qcom_rx_wakelock") || !strcmp(ws->name, "pmo_wow_wl")))
+		return;
 	unsigned int cec;
 
 	if (WARN_ONCE(wakeup_source_not_registered(ws),
