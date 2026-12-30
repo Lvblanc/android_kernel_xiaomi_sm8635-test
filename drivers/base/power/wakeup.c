@@ -158,6 +158,9 @@ void wakeup_source_destroy(struct wakeup_source *ws)
 	if (!ws)
 		return;
 
+	if (ws->name && (!strcmp(ws->name, "qcom_rx_wakelock") || !strcmp(ws->name, "pmo_wow_wl")))
+		return;
+
 	__pm_relax(ws);
 	wakeup_source_record(ws);
 	wakeup_source_free(ws);
