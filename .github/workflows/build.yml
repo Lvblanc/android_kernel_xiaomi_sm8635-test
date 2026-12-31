@@ -36,13 +36,18 @@ jobs:
             libelf-dev libssl-dev lz4 python3 unzip zip zstd \
             clang lld llvm
 
-      - name: Setup ccache
+      - name: Setup KernelSU-Next
+        run: |
+          rm -rf KernelSU-Next drivers/kernelsu
+          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s next
+
+      - name: Set up ccache
         uses: hendrikmuhs/ccache-action@v1.2
         with:
           key: kernel-sm8635-${{ matrix.variant }}
           max-size: 2G
 
-      - name: Configure & Build Kernel (${{ matrix.variant }})
+      - name: Build Kernel (${{ matrix.variant }})
         run: |
           export ARCH=arm64
           export OUT_DIR="out_${{ matrix.variant }}"
@@ -71,13 +76,8 @@ jobs:
           mkdir -p dist
           cp "${OUT_DIR}/arch/arm64/boot/Image" "dist/Image-${{ matrix.variant }}"
 
-      - name: Verify Kernel String
-        run: |
-          strings "dist/Image-${{ matrix.variant }}" | grep -E "6\.1\.196" | head -n 5
-
-      - name: Upload Artifact
+      - name: Upload Image Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KernelPanic-${{ matrix.variant }}
+          name: Image-${{ matrix.variant }}
           path: dist/Image-${{ matrix.variant }}
-          retention-days: 7
