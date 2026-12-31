@@ -31,6 +31,7 @@ build_variant() {
     # Atur opsi KSU & LOCALVERSION secara otomatis tanpa mengubah source
     ./scripts/config --file "${OUT_DIR}/.config" ${KSU_FLAG} CONFIG_KSU
     ./scripts/config --file "${OUT_DIR}/.config" --set-str CONFIG_LOCALVERSION "$LOCAL_VER" -d CONFIG_LOCALVERSION_AUTO
+    ./scripts/config --file "${OUT_DIR}/.config" -e CONFIG_NTFS3_FS -e CONFIG_NTFS3_LZX_XPRESS -e CONFIG_NTFS3_FS_POSIX_ACL
 
     make O="$OUT_DIR" ARCH="$ARCH" LLVM=1 LLVM_IAS=1 olddefconfig
     make -j"$JOBS" O="$OUT_DIR" ARCH="$ARCH" LLVM=1 LLVM_IAS=1
