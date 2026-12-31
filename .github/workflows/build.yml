@@ -1,0 +1,83 @@
+name: Build KernelPanic+ (POCO F6)
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: 'Variant to build'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - ksu
+          - noksu
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ inputs.variant == 'all' && fromJSON('["ksu", "noksu"]') || fromJSON(format('["{0}"]', inputs.variant)) }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: lineage-24.0
+          fetch-depth: 1
+
+      - name: Install Dependencies & Clang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache curl flex git \
+            libelf-dev libssl-dev lz4 python3 unzip zip zstd \
+            clang lld llvm
+
+      - name: Setup ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: kernel-sm8635-${{ matrix.variant }}
+          max-size: 2G
+
+      - name: Configure & Build Kernel (${{ matrix.variant }})
+        run: |
+          export ARCH=arm64
+          export OUT_DIR="out_${{ matrix.variant }}"
+          export LOCAL_VER="-KernelPanic+"
+
+          make O="$OUT_DIR" ARCH="$ARCH" LLVM=1 LLVM_IAS=1 gki_defconfig
+
+          # Konfigurasi KSU / Non-KSU
+          if [ "${{ matrix.variant }}" = "ksu" ]; then
+            ./scripts/config --file "${OUT_DIR}/.config" -e CONFIG_KSU
+          else
+            ./scripts/config --file "${OUT_DIR}/.config" -d CONFIG_KSU
+          fi
+
+          # String kernel & NTFS3
+          ./scripts/config --file "${OUT_DIR}/.config" \
+            --set-str CONFIG_LOCALVERSION "$LOCAL_VER" \
+            -d CONFIG_LOCALVERSION_AUTO \
+            -e CONFIG_NTFS3_FS \
+            -e CONFIG_NTFS3_LZX_XPRESS \
+            -e CONFIG_NTFS3_FS_POSIX_ACL
+
+          make O="$OUT_DIR" ARCH="$ARCH" LLVM=1 LLVM_IAS=1 olddefconfig
+          make -j"$(nproc --all)" O="$OUT_DIR" ARCH="$ARCH" LLVM=1 LLVM_IAS=1 CC="ccache clang"
+
+          mkdir -p dist
+          cp "${OUT_DIR}/arch/arm64/boot/Image" "dist/Image-${{ matrix.variant }}"
+
+      - name: Verify Kernel String
+        run: |
+          strings "dist/Image-${{ matrix.variant }}" | grep -E "6\.1\.196" | head -n 5
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KernelPanic-${{ matrix.variant }}
+          path: dist/Image-${{ matrix.variant }}
+          retention-days: 7
