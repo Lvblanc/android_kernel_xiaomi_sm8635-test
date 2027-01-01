@@ -1,0 +1,15 @@
+================================================
+  fsociety.kernel :: k3rnel-pan1c
+================================================
+  > whoami
+    fsociety
+
+  > status
+    root granted // encryption nominal
+
+  > build
+    v1.7
+
+  > directive
+    "Hello, friend. Let's take back your kernel."
+================================================
