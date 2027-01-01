@@ -79,8 +79,22 @@ jobs:
           mkdir -p dist
           cp "${OUT_DIR}/arch/arm64/boot/Image" "dist/Image-${{ matrix.variant }}"
 
-      - name: Upload Image Artifact
+      - name: Repack AnyKernel3
+        run: |
+          rm -rf AnyKernel3
+          git clone --depth=1 https://github.com/Lvblanc/AnyKernel3-peridot.git AnyKernel3
+          cp "dist/Image-${{ matrix.variant }}" AnyKernel3/Image
+          cd AnyKernel3
+          if [ "${{ matrix.variant }}" = "ksu" ]; then
+            ZIP_NAME="Kernelpanic+KSUN.zip"
+          else
+            ZIP_NAME="Kernelpanic+NoKSU.zip"
+          fi
+          zip -r9 "../dist/${ZIP_NAME}" * -x .git README.md *placeholder
+          cd ..
+
+      - name: Upload AnyKernel3 Zip
         uses: actions/upload-artifact@v4
         with:
-          name: Image-${{ matrix.variant }}
-          path: dist/Image-${{ matrix.variant }}
+          name: Kernelpanic-${{ matrix.variant }}
+          path: dist/*.zip
