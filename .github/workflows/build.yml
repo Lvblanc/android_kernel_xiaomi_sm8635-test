@@ -93,8 +93,17 @@ jobs:
           zip -r9 "../dist/${ZIP_NAME}" * -x .git README.md *placeholder
           cd ..
 
-      - name: Upload AnyKernel3 Zip
-        uses: actions/upload-artifact@v6
+      - name: Upload to GitHub Releases
+        uses: softprops/action-gh-release@v2
         with:
-          name: Kernelpanic-${{ matrix.variant }}
-          path: dist/*.zip
+          tag_name: latest-${{ matrix.variant }}
+          name: KernelPanic (${{ matrix.variant }})
+          files: dist/*.zip
+          make_latest: true
+      - name: Upload to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-${{ matrix.variant }}
+          name: KernelPanic (${{ matrix.variant }})
+          files: dist/*.zip
+          make_latest: true
